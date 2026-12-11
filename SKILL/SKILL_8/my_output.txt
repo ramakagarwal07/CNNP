@@ -1,0 +1,42 @@
+LEVEL-TRIGGERED / EDGE-TRIGGERED I/O AND BACKPRESSURE
+python 3.14.4, kernel 6.18.33.2-microsoft-standard-WSL2
+
+=== TEST 0: LEVEL-TRIGGERED vs EDGE-TRIGGERED ===
+step                               LT  ET
+-------------------------------------------
+100 bytes arrive, poll #1           1   1
+poll #2 (data still unread)         1   0
+poll #3 (data still unread)         1   0
+after reading only 10 bytes, poll   1   0
+10 NEW bytes arrive, poll           1   1
+after reading everything, poll      0   0
+LT keeps reporting while data is unread; ET reports only when NEW data arrives.
+
+=== TEST 1-3: ECHO CORRECTNESS ===
+mode            S1 small msg    S2 paced 4x4KB     S3 burst 16KB
+----------------------------------------------------------------
+lt                      PASS              PASS              PASS
+et                      PASS              PASS              PASS
+et-buggy                PASS              PASS             STALL
+
+Simple tests (S1, S2) pass for ALL modes.
+
+=== DIAGNOSIS ===
+ failing mode         : et-buggy (S3 burst 16KB)
+ client sent          : 16384 bytes in one send
+ echoed back          : 4096 bytes, then silence
+ server Recv-Q        : 12288 bytes still waiting
+ server state         : S (sleeping)
+ explanation          : the data is there, but the server never asks for it.
+ fix                  : loop recv() until BlockingIOError (EAGAIN).
+
+=== TEST 4: BACKPRESSURE (client pushes 64 MB but does not read) ===
+mode  backpr.   client pushed MB  client blocked  server max out-buf KB  server RSS growth MB  pauses  echo intact
+------------------------------------------------------------------------------------------------------------------
+lt    off                   64.0           False                  65275                  64.7       0          yes
+lt    on                     0.7            True                    258                   0.4       1          yes
+et    off                   64.0           False                  65275                  64.7       0          yes
+et    on                     0.7            True                    257                   0.4       1          yes
+
+Without backpressure the server queued up to 65275 KB of unsent echo data;
+with backpressure it never queued more than 258 KB, and no data was lost.
