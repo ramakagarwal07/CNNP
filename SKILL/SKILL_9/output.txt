@@ -1,0 +1,75 @@
+
+--- TCP Three-Way Handshake ---
+Client: Sending SYN
+Server: Received SYN, sending SYN-ACK
+Client: Received SYN-ACK, sending ACK
+Server: Received ACK
+Client State: ESTABLISHED
+Server State: ESTABLISHED
+
+--- TCP Connection Termination ---
+Sending FIN
+Received ACK for FIN
+Received FIN
+Sending FIN
+Entering TIME-WAIT
+Connection completely closed
+Connection closed
+Client State: CLOSED
+Server State: CLOSED
+
+TCP Sequence Number Handling
+
+Sequence Number: 1000
+Data: 'COMP'
+Next Expected ACK: 1004
+
+Sequence Number: 1004
+Data: 'UTER'
+Next Expected ACK: 1008
+
+Sequence Number: 1008
+Data: ' NET'
+Next Expected ACK: 1012
+
+Sequence Number: 1012
+Data: 'WORK'
+Next Expected ACK: 1016
+
+Final ACK Number: 1016
+
+Original Message: COMPUTER NETWORK
+
+--- Out-of-Order Transmission ---
+
+Received Segment:
+Sequence Number: 1000
+Data: 'COMP'
+Next Expected Sequence Number: 1004
+Current Reassembled Data: 'COMP'
+ACK Number: 1004
+
+Received Segment:
+Sequence Number: 1008
+Data: ' NET'
+Next Expected Sequence Number: 1004
+Current Reassembled Data: 'COMP'
+ACK Number: 1004
+
+Received Segment:
+Sequence Number: 1012
+Data: 'WORK'
+Next Expected Sequence Number: 1004
+Current Reassembled Data: 'COMP'
+ACK Number: 1004
+
+Received Segment:
+Sequence Number: 1004
+Data: 'UTER'
+Next Expected Sequence Number: 1016
+Current Reassembled Data: 'COMPUTER NETWORK'
+ACK Number: 1016
+
+--- Final Result ---
+Reassembled Message: COMPUTER NETWORK
+Expected Final ACK: 1016
