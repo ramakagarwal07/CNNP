@@ -1,0 +1,75 @@
+I/O MODEL COMPARISON AND MEMORY BUDGET ANALYSIS
+workload: 100 x 64-byte echo per connection, think time 50 ms, N in [50, 200, 500]
+  running model=fork   conns=   50 ... ok  rps=930.9  pss=38.37MB  conn_failed=0 errors=0
+  running model=thread conns=   50 ... ok  rps=935.4  pss=10.16MB  conn_failed=0 errors=0
+  running model=select conns=   50 ... ok  rps=952.9  pss=9.13MB  conn_failed=0 errors=0
+  running model=epoll  conns=   50 ... ok  rps=928.9  pss=9.13MB  conn_failed=0 errors=0
+  running model=fork   conns=  200 ... ok  rps=3701.6  pss=118.9MB  conn_failed=0 errors=0
+  running model=thread conns=  200 ... ok  rps=3749.2  pss=13.48MB  conn_failed=0 errors=0
+  running model=select conns=  200 ... ok  rps=3659.6  pss=9.16MB  conn_failed=0 errors=0
+  running model=epoll  conns=  200 ... ok  rps=3503.2  pss=9.17MB  conn_failed=0 errors=0
+  running model=fork   conns=  500 ... ok  rps=9161.7  pss=281.37MB  conn_failed=0 errors=0
+  running model=thread conns=  500 ... ok  rps=8974.0  pss=19.54MB  conn_failed=0 errors=0
+  running model=select conns=  500 ... ok  rps=9448.9  pss=9.21MB  conn_failed=0 errors=0
+  running model=epoll  conns=  500 ... ok  rps=8909.4  pss=9.2MB  conn_failed=0 errors=0
+
+=== MEMORY (MB unless stated; PSS = fair figure) ===
+ model    N   ok  base PSS  idle RSS  idle PSS  peak PSS  KB/conn  procs  threads
+---------------------------------------------------------------------------------
+  fork   50   50       9.1    597.37     38.37     39.41    599.6     51       51
+thread   50   50      9.09     16.76     10.16     10.54     21.8      1       51
+select   50   50      9.12     15.75      9.13      9.13      0.2      1        1
+ epoll   50   50      9.11     15.81      9.13      9.13      0.5      1        1
+  fork  200  200      9.11   2341.51     118.9    122.81    562.1    201      201
+thread  200  200      9.09     20.09     13.48     24.99     22.4      1      201
+select  200  200      9.13     15.77      9.16      9.17      0.1      1        1
+ epoll  200  200      9.14     15.74      9.17      9.17      0.2      1        1
+  fork  500  500      9.12   5830.16    281.37    291.14    557.6    501      501
+thread  500  500      9.13     26.11     19.54     52.89     21.3      1      501
+select  500  500      9.14     15.88      9.21      9.21      0.1      1        1
+ epoll  500  500      9.13     15.89       9.2      9.21      0.1      1        1
+
+=== PERFORMANCE ===
+ model    N   req/s  avg ms  p50 ms  p95 ms  p99 ms  max ms  errors  CPU s  CPU ms/req
+--------------------------------------------------------------------------------------
+  fork   50   930.9   1.575   1.199   3.874   6.219  15.158       0  0.384       0.077
+thread   50   935.4   1.397   1.106   3.423   5.698  10.993       0  0.447       0.089
+select   50   952.9   1.155   1.027   2.203   2.985   3.419       0   0.15        0.03
+ epoll   50   928.9   2.068   1.908   4.093   4.534   5.407       0  0.125       0.025
+  fork  200  3701.6   1.735   1.436   3.894   8.045  18.361       0   1.62       0.081
+thread  200  3749.2   1.503   1.128   3.684   7.195  15.707       0  2.155       0.108
+select  200  3659.6   2.387   1.607   6.224   9.435  18.861       0  0.515       0.026
+ epoll  200  3503.2    4.35   3.633   9.299   17.41  28.053       0  0.342       0.017
+  fork  500  9161.7   2.026   1.741   4.175   7.073  23.424       0  3.853       0.077
+thread  500  8974.0   2.842   1.744   8.946  18.442  66.801       0  7.406       0.148
+select  500  9448.9    1.27    1.12   2.612   3.779  12.628       0  1.459       0.029
+ epoll  500  8909.4   3.166   1.709  11.395   20.46  33.063       0  0.716       0.014
+
+=== Memory at largest N (lower is better) ===
+  fork    |########################################| 281.37 MB  (N=500)
+  thread  |##                                      | 19.54 MB  (N=500)
+  select  |#                                       | 9.21 MB  (N=500)
+  epoll   |#                                       | 9.2 MB  (N=500)
+
+=== Throughput at largest N ===
+  fork    |######################################  | 9161.7 req/s  (N=500)
+  thread  |#####################################   | 8974.0 req/s  (N=500)
+  select  |########################################| 9448.9 req/s  (N=500)
+  epoll   |#####################################   | 8909.4 req/s  (N=500)
+
+=== MEMORY BUDGET ANALYSIS (linear model: PSS = a + b * connections) ===
+a = fixed cost (MB), b = marginal cost per connection (KB), from idle PSS.
+model      a (MB)  b (KB/conn)     max conns @256MB    max conns @1024MB
+------------------------------------------------------------------------
+fork         10.2        555.8                  452                 1867
+thread        9.1         21.4                11814                48569
+select        9.1          0.2     not memory-bound     not memory-bound
+epoll         9.1          0.2     not memory-bound     not memory-bound
+
+  note[fork]: also bounded by max processes (ulimit -u / pid_max)
+  note[thread]: also bounded by max threads / virtual memory
+  note[select]: hard cap ~1020 fds (FD_SETSIZE) regardless of memory
+  note[epoll]: bounded by memory and file-descriptor limit only
+
+results written to results_run1.csv and results_run1.json
+(matplotlib not installed - skipping chart)
